@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>블록 영토</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  :root { --ink:#1f2433; --yellow:#ffd23f; --muted:#5d6680; --you:#2f7bff; --cpu:#e5484d; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; background:linear-gradient(180deg, #2c4a52 0%, #1f3440 55%, #142129 100%); font-family:'Jua', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color:#fff; touch-action:manipulation; }
+  #stage { width:100%; height:100dvh; display:flex; justify-content:center; padding:8px; }
+  #col { position:relative; width:min(100%, 480px); height:100%; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  #hud { display:flex; align-items:center; gap:6px; width:100%; color:var(--ink); flex:none; }
+  #hud .item { display:flex; align-items:center; gap:5px; white-space:nowrap; background:#fff; border:3px solid var(--ink); border-radius:999px; box-shadow:0 4px 0 var(--ink); padding:2px 11px; height:38px; }
+  #hud .item.score { background:var(--yellow); flex:1; min-width:0; justify-content:center; } #hud .label { font-size:11px; color:var(--muted); } #hud .value { font-size:17px; }
+  #hud .you { color:#1f6fe0; } #hud .cpu { color:#d63340; }
+  #hud button { background:#fff; border:3px solid var(--ink); color:var(--ink); width:36px; height:36px; border-radius:12px; font-size:15px; cursor:pointer; box-shadow:0 4px 0 var(--ink); flex:none; }
+  #banner { width:100%; min-height:38px; flex:none; background:#fff; color:var(--ink); border:3px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); padding:4px 10px; font-size:14px; text-align:center; line-height:1.3; display:flex; align-items:center; justify-content:center; }
+  #banner b { color:#e0476b; font-weight:400; font-size:15px; }
+  #boardWrap { flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; }
+  #board { aspect-ratio:1; height:100%; max-width:100%; max-height:100%; display:grid; grid-template-columns:repeat(12, 1fr); grid-template-rows:repeat(12, 1fr); gap:1px; background:#0d171c; border:3px solid var(--ink); border-radius:8px; padding:1px; touch-action:manipulation; }
+  .bc { position:relative; background:#2a4450; border-radius:2px; display:flex; align-items:center; justify-content:center; font-size:clamp(8px, 2.4vw, 13px); line-height:1; cursor:pointer; }
+  .bc.you { background:var(--you); } .bc.cpu { background:var(--cpu); }
+  .bc.fresh { outline:2px solid #fff; outline-offset:-2px; animation:pop .5s ease-in-out 3; z-index:1; } @keyframes pop { 50% { transform:scale(1.12); } }
+  .bc.start { color:#ffe28a; } .bc.dot::after { content:''; width:28%; height:28%; border-radius:50%; background:rgba(120,200,255,.75); }
+  .bc.ok-prev { background:#3ddc84 !important; box-shadow:inset 0 0 0 2px #fff; } .bc.bad-prev { background:#ff7a59 !important; box-shadow:inset 0 0 0 2px #fff; opacity:.9; }
+  #msg { min-height:28px; flex:none; font-size:12.5px; text-align:center; line-height:1.3; text-shadow:0 2px 0 rgba(0,0,0,.4); padding:0 6px; }
+  #msg b { color:var(--yellow); font-weight:400; }
+  #tools { display:flex; gap:8px; width:100%; flex:none; justify-content:center; }
+  #tools button { font-family:inherit; background:#fff; color:var(--ink); border:3px solid var(--ink); border-radius:999px; box-shadow:0 4px 0 var(--ink); padding:3px 14px; font-size:15px; height:38px; cursor:pointer; }
+  #tools button#putBtn { background:var(--yellow); flex:1; max-width:150px; } #tools button:disabled { opacity:.4; cursor:default; } #tools button:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+  #trayWrap { width:100%; flex:none; background:#3a4a58; border:3px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); padding:6px 4px; max-height:26dvh; overflow-y:auto; touch-action:pan-y; }
+  #tray { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
+  .pc { display:grid; gap:1px; padding:4px; border-radius:8px; border:2px solid transparent; background:rgba(255,255,255,.08); cursor:pointer; align-content:center; justify-content:center; width:46px; height:46px; }
+  .pc.sel { border-color:var(--yellow); background:rgba(255,210,63,.22); }
+  .pc i { display:block; border-radius:1px; background:transparent; } .pc i.on { background:var(--you); }
+  #overlay { position:absolute; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:11px; text-align:center; padding:14px; background:rgba(20,33,41,.97); overflow-y:auto; touch-action:pan-y; border-radius:14px; }
+  #overlay.hidden { display:none; }
+  #overlay h1, #overlay h2 { color:#fff; font-weight:400; paint-order:stroke fill; -webkit-text-stroke:6px var(--ink); text-shadow:0 5px 0 var(--ink); } #overlay h1 { font-size:clamp(32px, 9vw, 44px); line-height:1.05; color:var(--yellow); } #overlay h2 { font-size:26px; }
+  #overlay p { font-size:12.5px; line-height:1.6; } #overlay p b { color:var(--yellow); font-weight:400; }
+  #overlay .col { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #overlay button { background:var(--yellow); color:var(--ink); font-size:18px; font-family:inherit; border:3px solid var(--ink); border-radius:999px; padding:7px 24px; box-shadow:0 5px 0 var(--ink); cursor:pointer; }
+  #overlay button.sub { background:#fff; font-size:14px; padding:5px 18px; } #overlay button small { display:block; font-size:10px; color:var(--muted); } #overlay button:active { transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
+  @media (max-height:700px) { #overlay h1 { font-size:28px; } #overlay p { font-size:12px; } #banner { min-height:32px; font-size:13px; } .pc { width:40px; height:40px; } #tools button { height:34px; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="col">
+    <div id="hud">
+      <button id="homeBtn" title="처음으로">🏠</button>
+      <div class="item score"><span class="label">나</span><span class="value you" id="myCells">0</span><span class="label">칸 · 컴퓨터</span><span class="value cpu" id="cpuCells">0</span><span class="label">칸</span></div>
+      <button id="helpBtn" title="규칙">?</button>
+      <button id="muteBtn" title="소리 (M)">🔊</button>
+    </div>
+    <div id="banner"></div>
+    <div id="boardWrap"><div id="board"></div></div>
+    <div id="msg"></div>
+    <div id="tools"><button id="rotBtn" title="돌리기 (R)">⟳ 돌리기</button><button id="flipBtn" title="뒤집기 (F)">⇋ 뒤집기</button><button id="putBtn" title="놓기 (Enter)">✔ 놓기</button></div>
+    <div id="trayWrap"><div id="tray"></div></div>
+    <div id="overlay"></div>
+  </div>
+</div>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
